@@ -1,5 +1,8 @@
 @host = http://localhost:5018
 
+### Swagger UI (mở bằng trình duyệt)
+GET {{host}}/swagger/index.html
+
 ### Kiểm tra dịch vụ
 GET {{host}}/
 

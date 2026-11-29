@@ -23,3 +23,8 @@ Thumbs.db
 *.log
 *.env
 appsettings.*.Local.json
+
+# SQLite database (sinh ra lúc chạy, không commit)
+*.db
+*.db-shm
+*.db-wal

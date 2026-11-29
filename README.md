@@ -23,11 +23,24 @@ Participant Client → Event API → Database
 
 | Tuần | Nội dung | Trạng thái |
 |------|----------|-----------|
-| 1 | Event API (REST) — 6 endpoint, dữ liệu in-memory, chạy bằng Docker | ✅ Đang làm |
-| 2 | Cơ sở dữ liệu (EF Core) + logic nghiệp vụ | ⬜ |
+| 1 | Event API (REST) — 6 endpoint, dữ liệu in-memory, chạy bằng Docker | ✅ Xong |
+| 2 | Cơ sở dữ liệu (EF Core + SQLite) + tách Models/Dtos/Data + Swagger UI | ✅ Xong |
 | 3 | RabbitMQ pub/sub + 2 subscriber (Dashboard, Audit) | ⬜ |
 | 4 | SignalR realtime dashboard | ⬜ |
 | 5 | Docker Compose + xử lý lỗi + báo cáo | ⬜ |
+
+## Cấu trúc code (sau Tuần 2)
+
+```
+src/Event.Api/
+├── Models/        EventItem.cs, Registration.cs   (thực thể database)
+├── Dtos/          Dtos.cs                          (hợp đồng dữ liệu API)
+├── Data/          AppDbContext.cs                  (EF Core + seed dữ liệu)
+└── Program.cs     cấu hình + 6 endpoint (dùng database)
+```
+
+- **Lưu trữ:** EF Core + **SQLite** (`events.db`), tạo tự động bằng `EnsureCreated()` khi khởi động (kèm 3 sự kiện mẫu). Không cần chạy migration.
+- **Tài liệu API:** OpenAPI tại `/openapi/v1.json`, giao diện **Swagger UI** tại `/swagger`.
 
 ## API (Tuần 1)
 
@@ -48,4 +61,5 @@ docker build -t event-api:de18 .
 docker run --rm -p 5018:8080 event-api:de18
 ```
 
-Mở http://localhost:5018/events để kiểm tra.
+- Danh sách sự kiện: http://localhost:5018/events
+- Swagger UI: http://localhost:5018/swagger
