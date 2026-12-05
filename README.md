@@ -25,7 +25,7 @@ Participant Client → Event API → Database
 |------|----------|-----------|
 | 1 | Event API (REST) — 6 endpoint, dữ liệu in-memory, chạy bằng Docker | ✅ Xong |
 | 2 | Cơ sở dữ liệu (EF Core + SQLite) + tách Models/Dtos/Data + Swagger UI | ✅ Xong |
-| 3 | RabbitMQ pub/sub + 2 subscriber (Dashboard, Audit) | ⬜ |
+| 3 | RabbitMQ pub/sub (topic exchange) + 2 subscriber (Dashboard, Audit) | ✅ Xong |
 | 4 | SignalR realtime dashboard | ⬜ |
 | 5 | Docker Compose + xử lý lỗi + báo cáo | ⬜ |
 
@@ -53,13 +53,54 @@ src/Event.Api/
 | POST | `/registrations/{id}/checkin` | Check-in (chặn trùng) |
 | GET | `/events/{id}/registrations` | Danh sách người tham dự + trạng thái check-in |
 
-## Chạy bằng Docker
+## Tuần 3 — Pub/Sub với RabbitMQ (topic exchange)
 
-```bash
-cd src/Event.Api
-docker build -t event-api:de18 .
-docker run --rm -p 5018:8080 event-api:de18
+Sau mỗi thao tác ghi, **Event.Api** publish một sự kiện lên **topic exchange** `event.exchange`:
+
+| Thao tác REST | Routing key | Message |
+|---------------|-------------|---------|
+| Đăng ký | `participant.registered` | `ParticipantRegistered` (kèm mã) |
+| Hủy đăng ký | `participant.cancelled` | `ParticipantCancelled` |
+| Check-in | `participant.checkedin` | `ParticipantCheckedIn` |
+
+Hai **subscriber độc lập**, mỗi service có **hàng đợi riêng** cùng ràng buộc mẫu `participant.#`
+(nên cùng một sự kiện được gửi tới cả hai, xử lý tách biệt):
+
+- **Dashboard.Service** — gom số liệu (đăng ký / hủy / check-in theo từng sự kiện), xem tại `GET /stats`.
+- **Audit.Worker** — worker nền ghi nhật ký kiểm toán mỗi sự kiện ra log.
+
+Hợp đồng message (record + hằng số tên exchange/queue/routing key) nằm ở thư viện dùng chung **Event.Contracts**.
+
+## Cấu trúc code (sau Tuần 3)
+
+```
+src/
+├── Event.Contracts/     Topology.cs, ParticipantEvents.cs   (hợp đồng pub/sub dùng chung)
+├── Event.Api/           + Messaging/ (IEventPublisher, RabbitMqEventPublisher)
+├── Dashboard.Service/   DashboardState.cs, DashboardConsumer.cs, /stats
+└── Audit.Worker/        AuditConsumer.cs  (worker nền)
 ```
 
-- Danh sách sự kiện: http://localhost:5018/events
-- Swagger UI: http://localhost:5018/swagger
+## Chạy bằng Docker Compose (khuyến nghị)
+
+Chạy cả cụm (RabbitMQ + API + 2 subscriber) bằng một lệnh:
+
+```bash
+docker compose up --build
+```
+
+- Event API: http://localhost:5018 — Swagger UI: http://localhost:5018/swagger
+- Dashboard số liệu: http://localhost:5020/stats
+- RabbitMQ Management UI: http://localhost:15672 (tài khoản `guest` / `guest`)
+
+Thử luồng pub/sub: đăng ký / check-in qua Swagger của API, rồi xem `GET /stats`
+cập nhật và log của service `audit` ghi nhận sự kiện.
+
+Dừng cụm: `docker compose down` (thêm `-v` để xóa cả dữ liệu RabbitMQ).
+
+### Chạy riêng Event.Api (cách cũ, Tuần 1–2)
+
+```bash
+docker build -t event-api:de18 -f src/Event.Api/Dockerfile src
+docker run --rm -p 5018:8080 event-api:de18
+```

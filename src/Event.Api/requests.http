@@ -1,7 +1,11 @@
 @host = http://localhost:5018
+@dashboard = http://localhost:5020
 
 ### Swagger UI (mở bằng trình duyệt)
 GET {{host}}/swagger/index.html
+
+### [Tuần 3] Số liệu tổng hợp từ Dashboard subscriber
+GET {{dashboard}}/stats
 
 ### Kiểm tra dịch vụ
 GET {{host}}/

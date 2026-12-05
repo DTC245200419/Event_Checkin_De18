@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Event.Contracts/Event.Contracts.csproj" />
     <Project Path="src/Event.Api/Event.Api.csproj" />
+    <Project Path="src/Dashboard.Service/Dashboard.Service.csproj" />
+    <Project Path="src/Audit.Worker/Audit.Worker.csproj" />
   </Folder>
 </Solution>

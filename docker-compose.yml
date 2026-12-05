@@ -1,0 +1,60 @@
+# ====== Tuần 3: chạy cả cụm pub/sub bằng Docker Compose ======
+# Gồm: RabbitMQ (broker) + Event.Api (publisher) + 2 subscriber (Dashboard, Audit).
+# Chạy trong Linux container nên tránh được Smart App Control trên Windows.
+#
+#   docker compose up --build
+#
+# Sau khi chạy:
+#   - API:            http://localhost:5018        (Swagger: /swagger)
+#   - Dashboard:      http://localhost:5020/stats
+#   - RabbitMQ UI:    http://localhost:15672        (guest / guest)
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: de18-rabbitmq
+    ports:
+      - "5672:5672"     # cổng AMQP cho các service
+      - "15672:15672"   # giao diện quản trị web
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  event-api:
+    build:
+      context: ./src
+      dockerfile: Event.Api/Dockerfile
+    container_name: de18-event-api
+    ports:
+      - "5018:8080"
+    environment:
+      - RabbitMq__Host=rabbitmq   # trỏ tới service rabbitmq trong mạng compose
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ./src
+      dockerfile: Dashboard.Service/Dockerfile
+    container_name: de18-dashboard
+    ports:
+      - "5020:8080"
+    environment:
+      - RabbitMq__Host=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  audit:
+    build:
+      context: ./src
+      dockerfile: Audit.Worker/Dockerfile
+    container_name: de18-audit
+    environment:
+      - RabbitMq__Host=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy

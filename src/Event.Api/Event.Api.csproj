@@ -13,6 +13,13 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
     <!-- Giao diện Swagger UI -->
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.0.6" />
+    <!-- Tuần 3: client RabbitMQ (API bất đồng bộ của phiên bản 7.x) -->
+    <PackageReference Include="RabbitMQ.Client" Version="7.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tuần 3: dùng chung hợp đồng sự kiện với các subscriber -->
+    <ProjectReference Include="..\Event.Contracts\Event.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

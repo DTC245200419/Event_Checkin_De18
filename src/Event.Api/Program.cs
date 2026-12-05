@@ -1,6 +1,8 @@
 using Event.Api.Data;
 using Event.Api.Dtos;
+using Event.Api.Messaging;
 using Event.Api.Models;
+using Event.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +16,10 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 // ====== Swagger / OpenAPI ======
 // OpenAPI built-in của .NET 10 sinh tài liệu tại /openapi/v1.json.
 builder.Services.AddOpenApi();
+
+// ====== Tuần 3: Publisher RabbitMQ ======
+// Singleton giữ 1 kết nối dùng lại; publish sự kiện sau mỗi thao tác ghi.
+builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
 
 var app = builder.Build();
 
@@ -65,7 +71,7 @@ app.MapGet("/events/{id:int}", async (int id, AppDbContext db) =>
 });
 
 // 3) Đăng ký tham dự + sinh mã đăng ký, lưu vào database.
-app.MapPost("/events/{id:int}/registrations", async (int id, CreateRegistrationRequest request, AppDbContext db) =>
+app.MapPost("/events/{id:int}/registrations", async (int id, CreateRegistrationRequest request, AppDbContext db, IEventPublisher publisher) =>
 {
     var ev = await db.Events.FindAsync(id);
     if (ev is null)
@@ -93,12 +99,21 @@ app.MapPost("/events/{id:int}/registrations", async (int id, CreateRegistrationR
     db.Registrations.Add(registration);
     await db.SaveChangesAsync();
 
-    // TODO (Tuần 3): publish sự kiện ParticipantRegistered lên RabbitMQ.
+    // Tuần 3: phát sự kiện "đã đăng ký" lên RabbitMQ cho các subscriber xử lý.
+    await publisher.PublishAsync(Topology.RegisteredKey, new ParticipantRegistered
+    {
+        RegistrationId = registration.Id,
+        EventId = ev.Id,
+        EventName = ev.Name,
+        ParticipantName = registration.ParticipantName,
+        Code = registration.Code
+    });
+
     return Results.Created($"/registrations/{registration.Id}", ToDto(registration));
 });
 
 // 4) Hủy đăng ký.
-app.MapDelete("/registrations/{id:guid}", async (Guid id, AppDbContext db) =>
+app.MapDelete("/registrations/{id:guid}", async (Guid id, AppDbContext db, IEventPublisher publisher) =>
 {
     var reg = await db.Registrations.FindAsync(id);
     if (reg is null)
@@ -110,12 +125,21 @@ app.MapDelete("/registrations/{id:guid}", async (Guid id, AppDbContext db) =>
     reg.Status = "cancelled";
     await db.SaveChangesAsync();
 
-    // TODO (Tuần 3): publish sự kiện ParticipantCancelled lên RabbitMQ.
+    // Tuần 3: phát sự kiện "đã hủy" lên RabbitMQ.
+    var ev = await db.Events.FindAsync(reg.EventId);
+    await publisher.PublishAsync(Topology.CancelledKey, new ParticipantCancelled
+    {
+        RegistrationId = reg.Id,
+        EventId = reg.EventId,
+        EventName = ev?.Name ?? "",
+        ParticipantName = reg.ParticipantName
+    });
+
     return Results.NoContent();
 });
 
 // 5) Check-in bằng đăng ký + ngăn check-in trùng lặp.
-app.MapPost("/registrations/{id:guid}/checkin", async (Guid id, AppDbContext db) =>
+app.MapPost("/registrations/{id:guid}/checkin", async (Guid id, AppDbContext db, IEventPublisher publisher) =>
 {
     var reg = await db.Registrations.FindAsync(id);
     if (reg is null)
@@ -131,7 +155,16 @@ app.MapPost("/registrations/{id:guid}/checkin", async (Guid id, AppDbContext db)
     reg.CheckedInAt = DateTimeOffset.UtcNow;
     await db.SaveChangesAsync();
 
-    // TODO (Tuần 3): publish sự kiện ParticipantCheckedIn lên RabbitMQ.
+    // Tuần 3: phát sự kiện "đã check-in" lên RabbitMQ.
+    var ev = await db.Events.FindAsync(reg.EventId);
+    await publisher.PublishAsync(Topology.CheckedInKey, new ParticipantCheckedIn
+    {
+        RegistrationId = reg.Id,
+        EventId = reg.EventId,
+        EventName = ev?.Name ?? "",
+        ParticipantName = reg.ParticipantName
+    });
+
     return Results.Ok(ToDto(reg));
 });
 

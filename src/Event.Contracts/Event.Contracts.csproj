@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Thư viện dùng chung: định nghĩa "hợp đồng" của hệ pub/sub.
+       KHÔNG phụ thuộc vào RabbitMQ — chỉ là các POCO + hằng số,
+       để Event.Api (publisher) và các subscriber dùng chung một ngôn ngữ. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
