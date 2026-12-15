@@ -19,15 +19,18 @@ Participant Client → Event API → Database
             Dashboard Client
 ```
 
-## Lộ trình 5 tuần
+## Lộ trình 8 tuần
 
 | Tuần | Nội dung | Trạng thái |
 |------|----------|-----------|
 | 1 | Event API (REST) — 6 endpoint, dữ liệu in-memory, chạy bằng Docker | ✅ Xong |
 | 2 | Cơ sở dữ liệu (EF Core + SQLite) + tách Models/Dtos/Data + Swagger UI | ✅ Xong |
 | 3 | RabbitMQ pub/sub (topic exchange) + 2 subscriber (Dashboard, Audit) | ✅ Xong |
-| 4 | SignalR realtime dashboard | ⬜ |
-| 5 | Docker Compose + xử lý lỗi + báo cáo | ⬜ |
+| 4 | SignalR Hub — đẩy số liệu realtime từ Dashboard.Service | ✅ Xong |
+| 5 | Dashboard Client (trang HTML hiển thị số liệu realtime) | ⬜ |
+| 6 | Audit Worker lưu nhật ký vào database + Participant Client | ⬜ |
+| 7 | Xử lý lỗi: idempotency, retry, dead-letter queue | ⬜ |
+| 8 | Hoàn thiện Docker Compose + README + báo cáo | ⬜ |
 
 ## Cấu trúc code (sau Tuần 2)
 
@@ -81,6 +84,27 @@ src/
 └── Audit.Worker/        AuditConsumer.cs  (worker nền)
 ```
 
+
+## Tuần 4 — SignalR: đẩy số liệu realtime
+
+**Dashboard.Service** có thêm hub SignalR tại `/hubs/dashboard`. Mỗi khi consumer nhận một sự kiện
+từ RabbitMQ và cập nhật `DashboardState`, service đẩy ngay xuống **mọi client đang kết nối**:
+
+| Hàm phía client | Khi nào được gọi | Dữ liệu |
+|-----------------|------------------|---------|
+| `StatsUpdated` | Khi client vừa kết nối + sau mỗi sự kiện | Toàn bộ số liệu (`events`, `recent`) |
+| `ActivityReceived` | Sau mỗi sự kiện | Hoạt động vừa xảy ra (`type`, `eventId`, `participantName`, `text`...) |
+
+Client cũng có thể gọi lên hub hàm `GetStats()` để lấy số liệu hiện tại.
+
+- Hub kiểu mạnh `Hub<IDashboardClient>` (file `Hubs/DashboardHub.cs`): sai tên hàm sẽ báo lỗi khi biên dịch.
+- Consumer dùng `IHubContext<DashboardHub, IDashboardClient>` để gửi từ bên ngoài hub.
+- Ack RabbitMQ **trước** khi đẩy SignalR: nếu đẩy lỗi, số liệu vẫn nằm trong `DashboardState` và lấy lại được qua `/stats`.
+
+**Thử nghiệm:** mở http://localhost:5020/hub-test.html (trang thử tối thiểu), rồi đăng ký / check-in qua
+Swagger của API — message `ActivityReceived` và `StatsUpdated` hiện ra ngay, không cần tải lại trang.
+Giao diện dashboard đầy đủ làm ở Tuần 5.
+
 ## Chạy bằng Docker Compose (khuyến nghị)
 
 Chạy cả cụm (RabbitMQ + API + 2 subscriber) bằng một lệnh:
@@ -90,7 +114,7 @@ docker compose up --build
 ```
 
 - Event API: http://localhost:5018 — Swagger UI: http://localhost:5018/swagger
-- Dashboard số liệu: http://localhost:5020/stats
+- Dashboard số liệu: http://localhost:5020/stats — trang thử SignalR: http://localhost:5020/hub-test.html
 - RabbitMQ Management UI: http://localhost:15672 (tài khoản `guest` / `guest`)
 
 Thử luồng pub/sub: đăng ký / check-in qua Swagger của API, rồi xem `GET /stats`

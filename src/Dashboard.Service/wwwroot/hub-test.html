@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Tuần 4 - Thử SignalR Hub</title>
+    <style>
+        body { font-family: Consolas, monospace; margin: 24px; }
+        #status { font-weight: bold; }
+        .ok { color: green; } .err { color: crimson; }
+        pre { background: #f4f4f4; padding: 8px; margin: 6px 0; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <!-- Trang thử tối thiểu của Tuần 4: chỉ kết nối hub và in message nhận được.
+         Giao diện dashboard đầy đủ sẽ làm ở Tuần 5. -->
+    <h2>Thử kết nối SignalR Hub: /hubs/dashboard</h2>
+    <p>Trạng thái: <span id="status">đang kết nối...</span>
+        <button id="refresh">Gọi GetStats()</button></p>
+    <p>Hãy đăng ký / check-in qua Swagger của Event API (http://localhost:5018/swagger) rồi quan sát message bên dưới.</p>
+    <div id="log"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script>
+        const statusEl = document.getElementById("status");
+        const logEl = document.getElementById("log");
+
+        function log(title, data) {
+            const pre = document.createElement("pre");
+            pre.textContent = new Date().toLocaleTimeString() + "  " + title + "\n" + JSON.stringify(data, null, 2);
+            logEl.prepend(pre);
+        }
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/hubs/dashboard")
+            .withAutomaticReconnect()
+            .build();
+
+        // Hai hàm server gọi xuống (khớp interface IDashboardClient).
+        connection.on("StatsUpdated", snapshot => log("StatsUpdated", snapshot));
+        connection.on("ActivityReceived", activity => log("ActivityReceived", activity));
+
+        connection.onreconnecting(() => { statusEl.textContent = "mất kết nối, đang thử lại..."; statusEl.className = "err"; });
+        connection.onreconnected(() => { statusEl.textContent = "đã kết nối lại"; statusEl.className = "ok"; });
+
+        document.getElementById("refresh").onclick = async () =>
+            log("GetStats() trả về", await connection.invoke("GetStats"));
+
+        connection.start()
+            .then(() => { statusEl.textContent = "đã kết nối"; statusEl.className = "ok"; })
+            .catch(err => { statusEl.textContent = "lỗi: " + err; statusEl.className = "err"; });
+    </script>
+</body>
+</html>
