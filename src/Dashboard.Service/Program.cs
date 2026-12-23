@@ -12,11 +12,13 @@ builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-// Phục vụ file tĩnh trong wwwroot (trang thử hub: /hub-test.html).
+// Tuần 5: phục vụ Dashboard Client trong wwwroot. UseDefaultFiles để "/" mở index.html
+// (phải đặt trước UseStaticFiles).
+app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// Kiểm tra dịch vụ còn sống.
-app.MapGet("/", () => Results.Ok(new
+// Kiểm tra dịch vụ còn sống (chuyển từ "/" sang "/health" vì "/" giờ là trang dashboard).
+app.MapGet("/health", () => Results.Ok(new
 {
     service = "Dashboard.Service",
     status = "running",

@@ -27,7 +27,7 @@ Participant Client → Event API → Database
 | 2 | Cơ sở dữ liệu (EF Core + SQLite) + tách Models/Dtos/Data + Swagger UI | ✅ Xong |
 | 3 | RabbitMQ pub/sub (topic exchange) + 2 subscriber (Dashboard, Audit) | ✅ Xong |
 | 4 | SignalR Hub — đẩy số liệu realtime từ Dashboard.Service | ✅ Xong |
-| 5 | Dashboard Client (trang HTML hiển thị số liệu realtime) | ⬜ |
+| 5 | Dashboard Client (trang HTML hiển thị số liệu realtime) | ✅ Xong |
 | 6 | Audit Worker lưu nhật ký vào database + Participant Client | ⬜ |
 | 7 | Xử lý lỗi: idempotency, retry, dead-letter queue | ⬜ |
 | 8 | Hoàn thiện Docker Compose + README + báo cáo | ⬜ |
@@ -103,7 +103,29 @@ Client cũng có thể gọi lên hub hàm `GetStats()` để lấy số liệu 
 
 **Thử nghiệm:** mở http://localhost:5020/hub-test.html (trang thử tối thiểu), rồi đăng ký / check-in qua
 Swagger của API — message `ActivityReceived` và `StatsUpdated` hiện ra ngay, không cần tải lại trang.
-Giao diện dashboard đầy đủ làm ở Tuần 5.
+Giao diện dashboard đầy đủ: xem Tuần 5 bên dưới.
+
+## Tuần 5 — Dashboard Client
+
+Trang web hiển thị số liệu realtime, mở tại http://localhost:5020/. Trang do chính **Dashboard.Service**
+phục vụ (thư mục `wwwroot/`), dùng HTML + CSS + JavaScript thuần và thư viện client `signalr.js`.
+
+```
+src/Dashboard.Service/wwwroot/
+├── index.html           khung trang
+├── css/dashboard.css    giao diện (co giãn theo màn hình điện thoại)
+├── js/dashboard.js      kết nối hub + vẽ số liệu
+└── hub-test.html        trang thử hub của Tuần 4
+```
+
+- **Số liệu tổng** và **số liệu từng sự kiện**: đăng ký, hủy, đang tham dự, check-in, tỉ lệ check-in.
+- **Hoạt động gần đây:** 20 hoạt động mới nhất, dòng vừa tới được làm nổi bật.
+- **Mất kết nối:** trang báo trạng thái và tự thử lại mỗi 3 giây; nối lại xong hub gửi ngay số liệu hiện tại.
+- Tên người tham dự được gán bằng `textContent`, không dùng `innerHTML`, để tránh chèn mã độc (XSS).
+- Endpoint kiểm tra dịch vụ chuyển từ `/` sang `/health`.
+
+**Giới hạn hiện tại:** `DashboardState` nằm trong bộ nhớ nên số liệu về 0 khi khởi động lại Dashboard.Service.
+Trang tải `signalr.js` từ CDN nên máy cần có Internet.
 
 ## Chạy bằng Docker Compose (khuyến nghị)
 
@@ -114,10 +136,10 @@ docker compose up --build
 ```
 
 - Event API: http://localhost:5018 — Swagger UI: http://localhost:5018/swagger
-- Dashboard số liệu: http://localhost:5020/stats — trang thử SignalR: http://localhost:5020/hub-test.html
+- **Dashboard Client: http://localhost:5020/** — số liệu JSON: http://localhost:5020/stats — trang thử SignalR: http://localhost:5020/hub-test.html
 - RabbitMQ Management UI: http://localhost:15672 (tài khoản `guest` / `guest`)
 
-Thử luồng pub/sub: đăng ký / check-in qua Swagger của API, rồi xem `GET /stats`
+Thử luồng pub/sub: đăng ký / check-in qua Swagger của API, rồi xem Dashboard Client
 cập nhật và log của service `audit` ghi nhận sự kiện.
 
 Dừng cụm: `docker compose down` (thêm `-v` để xóa cả dữ liệu RabbitMQ).

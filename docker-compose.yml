@@ -1,4 +1,4 @@
-# ====== Tuần 3–4: chạy cả cụm pub/sub + SignalR bằng Docker Compose ======
+# ====== Tuần 3–5: chạy cả cụm pub/sub + SignalR + Dashboard Client bằng Docker Compose ======
 # Gồm: RabbitMQ (broker) + Event.Api (publisher) + 2 subscriber (Dashboard, Audit).
 # Chạy trong Linux container nên tránh được Smart App Control trên Windows.
 #
@@ -6,7 +6,7 @@
 #
 # Sau khi chạy:
 #   - API:            http://localhost:5018        (Swagger: /swagger)
-#   - Dashboard:      http://localhost:5020/stats
+#   - Dashboard:      http://localhost:5020/       (số liệu JSON: /stats)
 #   - SignalR hub:    http://localhost:5020/hubs/dashboard  (trang thử: /hub-test.html)
 #   - RabbitMQ UI:    http://localhost:15672        (guest / guest)
 

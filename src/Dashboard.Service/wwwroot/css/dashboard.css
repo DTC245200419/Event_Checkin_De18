@@ -1,0 +1,140 @@
+/* ====== Tuần 5: giao diện Dashboard Client ====== */
+:root {
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --text: #1c2733;
+    --muted: #5a6877;
+    --border: #d9dfe5;
+    --accent: #0b6e69;
+    --green: #1d6b3a;
+    --red: #a62b2b;
+    --amber: #855300;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 12px; }
+.muted { color: var(--muted); font-size: .875rem; margin: 0; }
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.actions { display: flex; align-items: center; gap: 16px; }
+
+/* Trạng thái kết nối SignalR */
+.status { font-weight: 600; font-size: .9rem; }
+.status::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.status.connected { color: var(--green); }
+.status.connecting { color: var(--amber); }
+.status.disconnected { color: var(--red); }
+
+button {
+    padding: 8px 16px;
+    font: inherit;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* Số liệu tổng */
+.totals {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-bottom: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.total { padding: 16px 20px; }
+.total + .total { border-left: 1px solid var(--border); }
+.total span { display: block; color: var(--muted); font-size: .9rem; }
+.total strong { font-size: 2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+.columns { display: grid; grid-template-columns: 3fr 2fr; gap: 28px; }
+.columns > section { min-width: 0; }
+
+/* Thẻ từng sự kiện */
+.events { display: grid; gap: 12px; }
+.event {
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.event h3 { margin: 0 0 8px; font-size: 1rem; overflow-wrap: anywhere; }
+.event .numbers { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
+.event .numbers b { color: var(--text); font-variant-numeric: tabular-nums; }
+.event progress { display: block; width: 100%; height: 10px; accent-color: var(--accent); }
+.event .rate { margin-top: 6px; color: var(--muted); font-size: .875rem; }
+
+/* Danh sách hoạt động */
+.activities {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--surface);
+    border-radius: 8px;
+}
+.activities:not(:empty) { border: 1px solid var(--border); }
+.activities li { display: flex; gap: 12px; padding: 10px 16px; }
+.activities li + li { border-top: 1px solid var(--border); }
+.activities .kind { flex: 0 0 72px; font-size: .875rem; font-weight: 600; }
+.activities .registered { color: var(--accent); }
+.activities .cancelled { color: var(--red); }
+.activities .checkedin { color: var(--green); }
+.activities .detail { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.activities .detail small { display: block; color: var(--muted); }
+.activities time { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+
+.empty {
+    margin: 0;
+    padding: 24px;
+    color: var(--muted);
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+}
+[hidden] { display: none; }
+
+/* Nháy nền ở phần vừa thay đổi */
+@keyframes flash { from { background: #c9ebe6; } }
+.flash { animation: flash 1.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+
+@media (max-width: 800px) {
+    .topbar, main { padding: 16px; }
+    .totals { grid-template-columns: repeat(2, 1fr); }
+    .total:nth-child(3) { border-left: 0; }
+    .total:nth-child(n + 3) { border-top: 1px solid var(--border); }
+    .columns { grid-template-columns: 1fr; }
+}

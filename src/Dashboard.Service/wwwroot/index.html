@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bảng điều khiển check-in sự kiện</title>
+    <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+    <!-- ====== Tuần 5: Dashboard Client ======
+         Trang chỉ HIỂN THỊ. Mọi số liệu do Dashboard.Service đẩy xuống qua SignalR. -->
+    <header class="topbar">
+        <div>
+            <h1>Bảng điều khiển check-in</h1>
+            <p id="updated" class="muted">Chưa nhận dữ liệu</p>
+        </div>
+        <div class="actions">
+            <span id="status" class="status connecting" role="status">Đang kết nối...</span>
+            <button id="refresh" type="button" disabled>Làm mới</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Tổng của tất cả sự kiện -->
+        <section class="totals" aria-label="Số liệu tổng">
+            <div class="total"><span>Lượt đăng ký</span><strong id="total-registered">0</strong></div>
+            <div class="total"><span>Lượt hủy</span><strong id="total-cancelled">0</strong></div>
+            <div class="total"><span>Đang tham dự</span><strong id="total-attending">0</strong></div>
+            <div class="total"><span>Lượt check-in</span><strong id="total-checkedin">0</strong></div>
+        </section>
+
+        <div class="columns">
+            <section>
+                <h2>Theo từng sự kiện</h2>
+                <div id="events" class="events"></div>
+                <p id="events-empty" class="empty">Chưa có sự kiện nào phát sinh đăng ký.</p>
+            </section>
+
+            <section>
+                <h2>Hoạt động gần đây</h2>
+                <ul id="activities" class="activities"></ul>
+                <p id="activities-empty" class="empty">Chưa có hoạt động nào.</p>
+            </section>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>
